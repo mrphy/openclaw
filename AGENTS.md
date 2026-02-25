@@ -172,3 +172,18 @@
 - Publish: `npm publish --access public --otp="<otp>"` (run from the package dir).
 - Verify without local npmrc side effects: `npm view <pkg> version --userconfig "$(mktemp)"`.
 - Kill the tmux session after publish.
+
+## Cursor Cloud specific instructions
+
+- **Update script**: `pnpm install` (runs on VM startup to refresh deps).
+- **Lint/format**: `pnpm check` (runs `oxfmt --check`, `tsgo`, `oxlint --type-aware`).
+- **Tests**: `pnpm test` (vitest via `scripts/test-parallel.mjs`; shards into 3 parallel vitest runs; takes ~5–9 min on Cloud VMs). All 991 test files / 6800+ tests pass without external services.
+- **Build**: `pnpm build` (tsdown + plugin-sdk DTS + A2UI canvas bundle + build-info).
+- **Run CLI in dev**: `pnpm openclaw <subcommand>` (auto-rebuilds stale `dist/` on first invocation).
+- **Run gateway in dev**: `pnpm gateway:dev` (or `OPENCLAW_SKIP_CHANNELS=1 pnpm openclaw gateway run --bind loopback --port 18789 --force`). Requires `gateway.mode=local` and `gateway.auth.token` set via `pnpm openclaw config set`.
+- **Control UI**: `pnpm ui:build` builds the Lit SPA into `dist/control-ui/`; served by the gateway at `http://127.0.0.1:18789/`.
+- **Token auth gotcha**: The gateway enforces token auth by default. Set both `gateway.auth.token` and `gateway.remote.token` to the same value so the CLI can connect: `pnpm openclaw config set gateway.auth.token <token> && pnpm openclaw config set gateway.remote.token <token>`.
+- **No Docker needed** for unit tests or dev gateway; Docker is only required for E2E/Docker-specific tests (`pnpm test:docker:*`).
+- **No Bun needed**: Bun is preferred but not installed on Cloud VMs; Node 22 works for all dev tasks (`pnpm openclaw`, `pnpm test`, `pnpm build`).
+- **Pre-commit hooks**: `git config core.hooksPath git-hooks` is set by `pnpm install` (via `prepare` script). The hook runs `oxlint --fix` and `oxfmt --write` on staged files.
+- Standard commands are documented in AGENTS.md § "Build, Test, and Development Commands" and `package.json` scripts.
